@@ -20,11 +20,11 @@ repos:
   - id: end-of-file-fixer
   - id: trailing-whitespace
 - repo: https://github.com/crate-ci/typos
-  rev: 9023c1f779400877cafdd98052113fc777e2cfdc  # frozen: v1.51.1
+  rev: 8b391c196c2711a727fc315f8746b2257df46920  # frozen: v1.53.0
   hooks:
   - id: typos
 - repo: https://github.com/rstcheck/rstcheck
-  rev: 27a8027d6c6df787891a01b76e8298bac493fb58  # frozen: v6.3.0
+  rev: f10757576d6cfd0ac638cf0f0049c8b988ac553e  # frozen: v6.3.1
   hooks:
   - id: rstcheck
     additional_dependencies:
