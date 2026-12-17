@@ -4,7 +4,7 @@
 [![Changelog](https://img.shields.io/badge/changelog-blue?style=for-the-badge)](https://github.com/adamchainz/sql-fingerprint/blob/main/CHANGELOG.rst)
 [![CI](https://img.shields.io/github/actions/workflow/status/adamchainz/sql-fingerprint/main.yml.svg?branch=main&style=for-the-badge)](https://github.com/adamchainz/sql-fingerprint/actions?workflow=CI)
 [![Crates.io](https://img.shields.io/crates/v/sql-fingerprint.svg?style=for-the-badge)](https://crates.io/crates/sql-fingerprint)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white&style=for-the-badge)](https://github.com/pre-commit/pre-commit)
+[![prek](https://img.shields.io/badge/prek-enabled-brightgreen?style=for-the-badge)](https://github.com/j178/prek)
 
 A SQL fingerprinter.
 
