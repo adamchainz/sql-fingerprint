@@ -31,3 +31,15 @@ The fingerprinting process applies these changes:
 * Identifiers consisting of letters, numbers, and underscores have any quoting removed.
 * Savepoint IDs are replaced with 's1', 's2', etc.
 * Unparsable SQL is returned unchanged.
+
+SQL is parsed with [sqlparser](https://crates.io/crates/sqlparser).
+By default, its generic dialect is used, which may not parse database-specific syntax.
+Pass your database’s dialect for better results:
+
+```rust
+use sql_fingerprint::fingerprint_one;
+use sqlparser::dialect::MySqlDialect;
+
+let result = fingerprint_one("SELECT a FROM b WHERE c = 'it\\'s'", Some(&MySqlDialect {}));
+assert_eq!(result, "SELECT ... FROM b WHERE ...");
+```

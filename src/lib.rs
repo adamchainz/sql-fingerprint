@@ -15,14 +15,27 @@ use std::ops::ControlFlow;
 
 /// Fingerprint a single SQL string.
 ///
+/// `dialect` is the [`sqlparser`] dialect used to parse the SQL.
+/// `None` uses [`GenericDialect`], which may not parse database-specific syntax.
+/// See the [`sqlparser::dialect`] module for available dialects.
+///
 /// Unparsable SQL is returned as-is.
 ///
-/// # Example
+/// # Examples
 /// ```
 /// use sql_fingerprint::fingerprint_one;
 ///
 /// let result = fingerprint_one("SELECT a, b FROM c ORDER BY b", None);
 /// assert_eq!(result, "SELECT ... FROM c ORDER BY ...");
+/// ```
+///
+/// With a dialect:
+/// ```
+/// use sql_fingerprint::fingerprint_one;
+/// use sqlparser::dialect::MySqlDialect;
+///
+/// let result = fingerprint_one("SELECT a FROM b # comment", Some(&MySqlDialect {}));
+/// assert_eq!(result, "SELECT ... FROM b");
 /// ```
 pub fn fingerprint_one(input: &str, dialect: Option<&dyn Dialect>) -> String {
     fingerprint_many(vec![input], dialect).join(" ")
@@ -30,6 +43,8 @@ pub fn fingerprint_one(input: &str, dialect: Option<&dyn Dialect>) -> String {
 
 /// Fingerprint multiple SQL strings.
 /// Doing so for a batch of strings allows sharing some state, such as savepoint ID aliases.
+///
+/// `dialect` is the [`sqlparser`] dialect used to parse the SQL, as for [`fingerprint_one`].
 ///
 /// Unparsable SQL is returned as-is.
 ///
@@ -386,6 +401,7 @@ fn maybe_unquote_ident(ident: &mut Ident) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sqlparser::dialect::{ClickHouseDialect, MySqlDialect, PostgreSqlDialect};
 
     #[test]
     fn test_fingerprint_one() {
@@ -534,13 +550,19 @@ mod tests {
 
     #[test]
     fn test_clickhouse_select_with_limit_by() {
-        let result = fingerprint_many(vec!["SELECT a FROM b LIMIT 21 BY c"], None);
+        let result = fingerprint_many(
+            vec!["SELECT a FROM b LIMIT 21 BY c"],
+            Some(&ClickHouseDialect {}),
+        );
         assert_eq!(result, vec!["SELECT ... FROM b LIMIT ... BY ..."]);
     }
 
     #[test]
     fn test_mysql_select_with_limit_comma() {
-        let result = fingerprint_many(vec!["SELECT a FROM b LIMIT 21, 101"], None);
+        let result = fingerprint_many(
+            vec!["SELECT a FROM b LIMIT 21, 101"],
+            Some(&MySqlDialect {}),
+        );
         assert_eq!(result, vec!["SELECT ... FROM b LIMIT ..., ..."]);
     }
 
@@ -783,5 +805,47 @@ mod tests {
             None,
         );
         assert_eq!(result, vec!["SELECT * FROM UNNEST(...) AS t (...)"]);
+    }
+
+    #[test]
+    fn test_default_dialect_generic() {
+        let result = fingerprint_many(vec!["SELECT a FROM b WHERE c = 1 # comment"], None);
+        assert_eq!(result, vec!["SELECT a FROM b WHERE c = 1 # comment"]);
+    }
+
+    #[test]
+    fn test_mysql_backtick_identifiers() {
+        let result = fingerprint_many(
+            vec!["SELECT `a`, `b` FROM `db`.`my_table` WHERE `name` = 'it\\'s'"],
+            Some(&MySqlDialect {}),
+        );
+        assert_eq!(result, vec!["SELECT ... FROM db.my_table WHERE ..."]);
+    }
+
+    #[test]
+    fn test_mysql_hash_comment() {
+        let result = fingerprint_many(
+            vec!["SELECT a FROM b WHERE c = 1 # comment"],
+            Some(&MySqlDialect {}),
+        );
+        assert_eq!(result, vec!["SELECT ... FROM b WHERE ..."]);
+    }
+
+    #[test]
+    fn test_mysql_select_modifier() {
+        let result = fingerprint_many(
+            vec!["SELECT SQL_CALC_FOUND_ROWS a, b FROM c"],
+            Some(&MySqlDialect {}),
+        );
+        assert_eq!(result, vec!["SELECT SQL_CALC_FOUND_ROWS ... FROM c"]);
+    }
+
+    #[test]
+    fn test_postgresql_jsonb_operators() {
+        let result = fingerprint_many(
+            vec!["SELECT a FROM b WHERE c ILIKE 'd%' AND e ? 'f' AND g ?| ARRAY['h']"],
+            Some(&PostgreSqlDialect {}),
+        );
+        assert_eq!(result, vec!["SELECT ... FROM b WHERE ..."]);
     }
 }
