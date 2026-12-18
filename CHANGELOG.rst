@@ -2,8 +2,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+1.12.0 (2026-12-18)
+-------------------
 
 * Upgrade sqlparser to version 0.64.0 (`changelog <https://github.com/apache/datafusion-sqlparser-rs/blob/main/changelog/0.64.0.md>`__).
 
