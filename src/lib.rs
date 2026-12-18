@@ -154,7 +154,7 @@ impl VisitorMut for FingerprintingVisitor {
                     *name = Ident::new(savepoint_id);
                 }
             }
-            Statement::Declare { stmts } => {
+            Statement::Declare { stmts, .. } => {
                 for stmt in stmts {
                     if !stmt.names.is_empty() {
                         stmt.names = vec![Ident::new("...")];
@@ -181,10 +181,13 @@ impl VisitorMut for FingerprintingVisitor {
                     action,
                 })) = on
                 {
-                    if let Some(ConflictTarget::Columns(columns)) = conflict_target
-                        && !columns.is_empty()
-                    {
-                        *columns = vec![Ident::new("...")];
+                    if let Some(ConflictTarget::Columns { columns, predicate }) = conflict_target {
+                        if !columns.is_empty() {
+                            *columns = vec![Ident::new("...")];
+                        }
+                        if let Some(predicate) = predicate {
+                            *predicate = placeholder_value();
+                        }
                     }
                     if let OnConflictAction::DoUpdate(DoUpdate {
                         assignments,
@@ -713,6 +716,22 @@ mod tests {
             result,
             vec![
                 "INSERT INTO a (...) VALUES (...) ON CONFLICT(...) DO UPDATE SET ... = ... WHERE ... RETURNING ..."
+            ]
+        );
+    }
+
+    #[test]
+    fn test_insert_on_conflict_where() {
+        let result = fingerprint_many(
+            vec![
+                "INSERT INTO a (b, c) VALUES (1, 2) ON CONFLICT(b) WHERE c > 0 DO UPDATE SET c = EXCLUDED.c",
+            ],
+            None,
+        );
+        assert_eq!(
+            result,
+            vec![
+                "INSERT INTO a (...) VALUES (...) ON CONFLICT(...) WHERE ... DO UPDATE SET ... = ..."
             ]
         );
     }

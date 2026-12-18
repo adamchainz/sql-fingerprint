@@ -2,6 +2,13 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Upgrade sqlparser to version 0.64.0 (`changelog <https://github.com/apache/datafusion-sqlparser-rs/blob/main/changelog/0.64.0.md>`__).
+
+* Clear index predicates in ``ON CONFLICT`` clauses, such as ``ON CONFLICT (a) WHERE b > 0``.
+
 1.11.1 (2026-05-13)
 -------------------
 
